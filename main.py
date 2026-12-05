@@ -20,7 +20,6 @@ def load_model():
 
 @st.cache_data
 def load_food_db():
-# загружаем базу продуктов для рекомендаций
     path = "data/food_products.csv"
     if os.path.exists(path):
         return pd.read_csv(path)
@@ -38,22 +37,28 @@ else:
 
         col1, col2 = st.columns(2)
         with col1:
-            age = st.number_input("Возраст (лет)", min_value=14, max_value=100, value=25)
-            height = st.number_input("Рост (см)", min_value=120.0, max_value=230.0, value=175.0)
-            weight = st.number_input("Вес (кг)", min_value=35.0, max_value=250.0, value=70.0)
+            # Шаг 1 год
+            age = st.number_input("Возраст (лет)", min_value=14, max_value=100, value=25, step=1)
+            # Шаг 1 см
+            height = st.number_input("Рост (см)", min_value=120.0, max_value=230.0, value=175.0, step=1.0)
+            # Шаг 1 кг
+            weight = st.number_input("Вес (кг)", min_value=35.0, max_value=250.0, value=70.0, step=1.0)
 
         with col2:
+            # Шаг 100 ккал
             cal_consumed = st.number_input("Потреблено калорий сегодня (ккал)", min_value=800, max_value=10000,
-                                           value=2000)
-            protein = st.number_input("Белки (г)", min_value=0, max_value=500, value=100)
-            fat = st.number_input("Жиры (г)", min_value=0, max_value=400, value=70)
-            carbs = st.number_input("Углеводы (г)", min_value=0, max_value=1000, value=250)
-            water = st.number_input("Вода (л)", min_value=0.0, max_value=15.0, value=2.0)
+                                           value=2000, step=100)
+            # Шаг 5 г
+            protein = st.number_input("Белки (г)", min_value=0, max_value=500, value=100, step=5)
+            fat = st.number_input("Жиры (г)", min_value=0, max_value=400, value=70, step=5)
+            carbs = st.number_input("Углеводы (г)", min_value=0, max_value=1000, value=250, step=5)
+            # Шаг 0.25 л
+            water = st.number_input("Вода (л)", min_value=0.0, max_value=15.0, value=2.0, step=0.25)
 
         submitted = st.form_submit_button("Оценить рацион")
 
     if submitted:
-        # логические проверки
+        # Логические проверки
         if weight > (height - 100) * 2.5 or weight < (height - 100) * 0.4:
             st.warning("⚠️ Внимание: введенные рост и вес выглядят нереалистично.")
             st.stop()
@@ -64,15 +69,18 @@ else:
         bmr = (10 * weight) + (6.25 * height) - (5 * age) - 78
         calculated_cal_req = round(bmr * 1.375)
 
-        # считаем примерные нормы БЖУ
-        protein_req = round((calculated_cal_req * 0.30) / 4)  # 30% калорий из белка
-        fat_req = round((calculated_cal_req * 0.30) / 9)  # 30% из жиров
-        carbs_req = round((calculated_cal_req * 0.40) / 4)  # 40% из углеводов
+        protein_req = round((calculated_cal_req * 0.30) / 4)
+        fat_req = round((calculated_cal_req * 0.30) / 9)
+        carbs_req = round((calculated_cal_req * 0.40) / 4)
+
+        # Расчет нормы воды
+        water_req = round(weight * 0.03, 2)
 
         st.info(f"📊 **Ваши расчетные показатели:**\n"
                 f"- Индекс массы тела (ИМТ): **{bmi}**\n"
                 f"- Ваша норма калорий: **{calculated_cal_req} ккал**\n"
-                f"- Примерные нормы: Белки ~{protein_req}г, Жиры ~{fat_req}г, Углеводы ~{carbs_req}г")
+                f"- Примерные нормы: Белки ~{protein_req}г, Жиры ~{fat_req}г, Углеводы ~{carbs_req}г\n"
+                f"- Норма воды: **~{water_req} л**")
 
         input_data = pd.DataFrame({
             'Age': [age], 'Height_cm': [height], 'Weight_kg': [weight], 'BMI': [bmi],
@@ -101,38 +109,47 @@ else:
             st.write("---")
             st.subheader("💡 Рекомендации экспертной системы:")
 
-            # добавляем базу продуктов
             recommendations = []
 
+            # белки
             if protein < protein_req * 0.8:
                 recommendations.append("🔴 **Нехватка белков.** Добавьте в рацион:")
                 if food_db is not None:
                     proteins = food_db[food_db['category'].isin(['Мясо', 'Рыба', 'Яйца', 'Молочные'])].head(3)
                     for _, row in proteins.iterrows():
                         recommendations.append(f"  - {row['product_name']} ({row['protein']}г белка на 100г)")
+            elif protein > protein_req * 1.5:
+                recommendations.append("🟡 **Избыток белков.** Рекомендуется снизить потребление мяса и яиц.")
 
+            # жиры
             if fat < fat_req * 0.8:
                 recommendations.append("🔴 **Нехватка жиров.** Добавьте в рацион:")
                 if food_db is not None:
                     fats = food_db[food_db['category'].isin(['Масла', 'Орехи', 'Рыба'])].head(3)
                     for _, row in fats.iterrows():
                         recommendations.append(f"  - {row['product_name']} ({row['fat']}г жиров на 100г)")
+            elif fat > fat_req * 1.5:
+                recommendations.append("🟡 **Избыток жиров.** Сократите потребление масел и орехов.")
 
+            # углеводы
             if carbs < carbs_req * 0.8:
                 recommendations.append("🔴 **Нехватка углеводов.** Добавьте в рацион:")
                 if food_db is not None:
                     carbs_prods = food_db[food_db['category'].isin(['Крупы', 'Фрукты', 'Хлеб'])].head(3)
                     for _, row in carbs_prods.iterrows():
                         recommendations.append(f"  - {row['product_name']} ({row['carbs']}г углеводов на 100г)")
-
-            # предупреждения о переборе
-            if protein > protein_req * 1.5:
-                recommendations.append("🟡 **Избыток белков.** Рекомендуется снизить потребление мяса и яиц.")
-            if fat > fat_req * 1.5:
-                recommendations.append("🟡 **Избыток жиров.** Сократите потребление масел и орехов.")
-            if carbs > carbs_req * 1.5:
+            elif carbs > carbs_req * 1.5:
                 recommendations.append("🟡 **Избыток углеводов.** Сократите потребление сладкого и хлеба.")
 
+            # вода
+            if water < water_req * 0.7:
+                recommendations.append(
+                    f"💧 **Нехватка воды!** Вы выпили {water} л, а ваша норма — {water_req} л. Выпейте еще стакан воды.")
+            elif water > water_req * 2.5:
+                recommendations.append(
+                    f"🚨 **Слишком много воды!** Выпито {water} л. Это может создать избыточную нагрузку на почки. Сократите потребление жидкости.")
+
+            # ккал
             if diff_cal > 500:
                 recommendations.append("🚨 Вы серьезно превысили суточную калорийность. Добавьте кардио-тренировку.")
             elif diff_cal < -500:
@@ -142,7 +159,6 @@ else:
                 recommendations.append("✅ Ваш рацион сбалансирован. Продолжайте в том же духе!")
                 recommendations.append("💧 Поддерживайте уровень воды не менее 1.5-2 литров в день.")
 
-            # рекомендации
             for rec in recommendations:
                 st.write(rec)
 
