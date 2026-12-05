@@ -7,6 +7,6 @@
 
 Технологии:
 ЯП - Python 3
-Библиотеки - pandas scikit-learn streamlit joblib requests
+Библиотеки - pandas scikit-learn streamlit joblib requests unittest
 Инструмент контроля версий - GitHub
 Датасет - загрузка данных датасета автоматически производится модулем data_load из открытого источника
