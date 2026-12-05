@@ -4,7 +4,7 @@ import os
 
 # Ссылка на  датасет с Kaggle (данные о питании)
 # Для теста
-DATASET_URL =
+DATASET_URL = "https://raw.githubusercontent.com/MaxSoldaevLearning/PredDiplomPractic/46e9a61290088b65c36d30fd1333050a14b0773c/data/dataset.csv"
 
 
 def download_dataset(save_path="../data/dataset.csv"):
