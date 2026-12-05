@@ -131,7 +131,7 @@ else:
             elif fat > fat_req * 1.5:
                 recommendations.append("🟡 **Избыток жиров.** Сократите потребление масел и орехов.")
 
-            # углеводы
+            # углевод
             if carbs < carbs_req * 0.8:
                 recommendations.append("🔴 **Нехватка углеводов.** Добавьте в рацион:")
                 if food_db is not None:
